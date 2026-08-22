@@ -61,15 +61,15 @@ async function loadPins(map) {
     map.eachLayer(l => {
       if (l instanceof L.Marker) map.removeLayer(l);
     });
-    // Add markers for each pin
+    // Add markers for each pin (backend returns separate lat & lng fields)
     pins.forEach(pin => {
-      const [lat, lng] = pin.location.split(',').map(Number);
-      const marker = L.marker([lat, lng], { icon: getIconForCategory(pin.category) }).addTo(map);
+      const marker = L.marker([pin.lat, pin.lng], { icon: getIconForCategory(pin.category) }).addTo(map);
       const popup = `
         <strong>${pin.title}</strong><br/>
         ${pin.description}<br/>
         <em>Status: ${pin.category}</em>
         ${getAuthToken() ? `<br/><button class='forwardBtn' data-id='${pin.id}'>Forward</button>` : ''}
+        <br/><small>Location: ${pin.lat.toFixed(6)}, ${pin.lng.toFixed(6)}</small>
       `;
       marker.bindPopup(popup);
     });
@@ -90,7 +90,7 @@ function renderPinList(pins) {
     el.innerHTML = `
       <h4>${pin.title}</h4>
       <p>${pin.description}</p>
-      <p><strong>Location:</strong> ${pin.location}</p>
+      <p><strong>Location:</strong> ${pin.lat.toFixed(6)}, ${pin.lng.toFixed(6)}</p>
       <p><strong>Status:</strong> ${pin.category}</p>
       ${getAuthToken() ? `<button class='forwardBtn' data-id='${pin.id}'>Forward</button>` : ''}
       <hr/>
@@ -161,12 +161,14 @@ function handleLogout() {
 // Submit a new safety pin
 async function handlePinSubmit(evt) {
   evt.preventDefault();
-  const location = document.getElementById('locationInput').value;
+  const locationStr = document.getElementById('locationInput').value;
   const category = document.getElementById('categorySelect').value;
   const title = document.getElementById('titleInput').value;
   const description = document.getElementById('descriptionInput').value;
-  if (!location) { alert('Select a location on the map'); return; }
-  const payload = { location, category, title, description };
+
+  if (!locationStr) { alert('Select a location on the map'); return; }
+  const [lat, lng] = locationStr.split(',').map(Number);
+  const payload = { lat, lng, category, title, description };
   try {
     const res = await fetch('http://localhost:5000/api/pins', {
       method: 'POST',

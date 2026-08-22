@@ -48,6 +48,7 @@ body {
 }
 .map {
   flex: 1;
+  height: 100%;
 }
 .pin-list {
   max-height: 200px;
