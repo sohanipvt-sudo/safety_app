@@ -1,0 +1,78 @@
+/* style.css */
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: #f5f5f5;
+}
+#app {
+  display: flex;
+  height: 100vh;
+}
+.sidebar {
+  width: 380px;
+  padding: 20px;
+  background: #ffffff;
+  overflow-y: auto;
+  border-right: 1px solid #ddd;
+}
+.sidebar h2 {
+  margin: 0 0 10px 0;
+}
+.sidebar .desc {
+  font-size: 0.85rem;
+  color: #666;
+}
+.sidebar label {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+.sidebar input, .sidebar select, .sidebar textarea {
+  width: 100%;
+  padding: 6px;
+  margin-top: 4px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.sidebar button {
+  margin-top: 15px;
+  padding: 10px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+}
+.map {
+  flex: 1;
+}
+.pin-list {
+  max-height: 200px;
+  overflow-y: auto;
+}
+.pin-item {
+  padding: 8px;
+  margin-bottom: 6px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+.adminHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.adminHeader .status {
+  color: green;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+.adminHeader button {
+  font-size: 0.75rem;
+  padding: 3px 8px;
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safety Admin Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-sA+e2bK3J1pD8+ZQn3y6LJ5O4h6xVwYc+gZ6T5i7t5k=" crossorigin="" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div class="sidebar">
+      <h2>Live Safety Map</h2>
+      <p class="desc">Device location detected. Click any point to mark an area or inspect community safety statuses.</p>
+      <form id="pinForm">
+        <label>Target Location</label>
+        <input type="text" id="locationInput" readonly placeholder="Click on map" />
+        <label>Safety Status</label>
+        <select id="categorySelect">
+          <option value="safe">🟢 Safe / Verified Zone</option>
+          <option value="well_lit">🟢 Well‑Lit Area</option>
+          <option value="unsafe">🔴 Unsafe / Danger Area</option>
+          <option value="dark_hazard">🔴 Poorly Lit / High Hazard</option>
+          <option value="custom">🔵 Custom Mark</option>
+        </select>
+        <label>Title / Landmark</label>
+        <input type="text" id="titleInput" required placeholder="e.g. Near Bus Stand" />
+        <label>Description</label>
+        <textarea id="descriptionInput" rows="2" placeholder="Provide context"></textarea>
+        <button type="submit">Submit Safety Pin</button>
+      </form>
+      <hr />
+      <div id="adminSection">
+        <h3>Admin Control Portal</h3>
+        <div id="loginDiv">
+          <input type="password" id="adminPassword" placeholder="Admin Password" />
+          <button id="loginBtn">Login</button>
+        </div>
+        <div id="adminPanel" style="display:none;">
+          <div class="adminHeader">
+            <span class="status">✓ Admin Mode Active</span>
+            <button id="logoutBtn">Logout</button>
+          </div>
+          <div id="pinList" class="pin-list"></div>
+        </div>
+      </div>
+    </div>
+    <div id="map" class="map"></div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-o9N1J6M2W5QK1h3Gv3k9B8BfZ5pF5+8aF1c1E5P2y5U=" crossorigin=""></script>
+  <script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{"_e":"root:init","_t":1787412306369,"format":"v0-jsonl","version":"57.0.17"}
+{"_e":"env:mode","_t":1787412306369,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1787412306372,"mode":"development","files":["../..\\..\\.env"],"env":{"DATABASE_URL":"postgresql://postgres:password@localhost:5432/safety_app","GOVERNMENT_ENDPOINT":"http://localhost:5000/api/mock-emergency-dispatchhttps://example.gov/incident","TWILIO_ACCOUNT_SID":"AC84d52d55f8c28ff81e9d2f0907480a88","TWILIO_AUTH_TOKEN":"01716a0b126da6be1d6d920f34179d3e"}}
+{"_e":"devserver:start","_t":1787412306534,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1787412306735,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1787412306918,"plugins":[]}
+{"_e":"metro:instantiate","_t":1787412310674,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"root:init","_t":1787413755383,"format":"v0-jsonl","version":"57.0.17"}
+{"_e":"env:mode","_t":1787413755384,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1787413755387,"mode":"development","files":["../..\\..\\.env"],"env":{"DATABASE_URL":"postgresql://postgres:password@localhost:5432/safety_app","GOVERNMENT_ENDPOINT":"http://localhost:5000/api/mock-emergency-dispatchhttps://example.gov/incident","TWILIO_ACCOUNT_SID":"AC84d52d55f8c28ff81e9d2f0907480a88","TWILIO_AUTH_TOKEN":"01716a0b126da6be1d6d920f34179d3e"}}
+{"_e":"devserver:start","_t":1787413758662,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1787413758932,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1787413759094,"plugins":[]}
+{"_e":"metro:instantiate","_t":1787413761987,"atlas":false,"workers":10,"host":"::","port":8082}
