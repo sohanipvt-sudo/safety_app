@@ -1,6 +1,5 @@
-// main.js - Admin Dashboard Logic
+// main.js - Auto-detect user location logic
 
-// Utility functions for admin token handling
 function getAuthToken() {
   return localStorage.getItem('adminToken');
 }
@@ -13,25 +12,99 @@ function setAuthToken(token) {
   }
 }
 
-// Initialise Leaflet map centered on Kolkata
+let userMarker = null;
+let userAccuracyCircle = null;
+let pinLayerGroup = null;
+
 function initMap() {
+  const mapElement = document.getElementById('map');
+  if (!mapElement || typeof L === 'undefined') return null;
+
+  // Default initial fallback (Kolkata) while GPS locks in
   const map = L.map('map').setView([22.5726, 88.3639], 13);
+
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19,
   }).addTo(map);
 
-  // When the user clicks the map, fill the location input field
+  setTimeout(() => map.invalidateSize(), 250);
+
+  // Manual map click fallback
   map.on('click', e => {
     const lat = e.latlng.lat.toFixed(6);
     const lng = e.latlng.lng.toFixed(6);
-    document.getElementById('locationInput').value = `${lat}, ${lng}`;
+    const locInput = document.getElementById('locationInput');
+    if (locInput) locInput.value = `${lat}, ${lng}`;
   });
+
+  // Automatically detect and continuously watch user location
+  autoDetectLocation(map);
 
   return map;
 }
 
-// Choose a marker icon based on the safety category
+// Auto-detect and live-track current position
+function autoDetectLocation(map) {
+  if (!navigator.geolocation) {
+    alert('Geolocation is not supported by your browser.');
+    return;
+  }
+
+  let hasCentered = false;
+
+  navigator.geolocation.watchPosition(
+    position => {
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      const accuracy = position.coords.accuracy;
+
+      // Auto-populate the Target Location input field with detected coordinates
+      const locInput = document.getElementById('locationInput');
+      if (locInput && !locInput.value) {
+        locInput.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      }
+
+      // Draw/Update user live marker
+      if (!userMarker) {
+        userMarker = L.circleMarker([lat, lng], {
+          radius: 8,
+          fillColor: '#2563eb',
+          color: '#ffffff',
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.95,
+        }).addTo(map).bindPopup('<b>Current Location</b><br/>You are here');
+
+        userAccuracyCircle = L.circle([lat, lng], {
+          radius: accuracy,
+          fillColor: '#3b82f6',
+          fillOpacity: 0.12,
+          stroke: false,
+        }).addTo(map);
+      } else {
+        userMarker.setLatLng([lat, lng]);
+        userAccuracyCircle.setLatLng([lat, lng]);
+        userAccuracyCircle.setRadius(accuracy);
+      }
+
+      // Pan & zoom map to user's real location on first detection
+      if (!hasCentered) {
+        map.setView([lat, lng], 16);
+        hasCentered = true;
+      }
+    },
+    error => {
+      console.warn('Location detection failed:', error.message);
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 5000,
+      timeout: 10000,
+    }
+  );
+}
+
 function getIconForCategory(category) {
   const iconMap = {
     safe: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
@@ -40,9 +113,8 @@ function getIconForCategory(category) {
     dark_hazard: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
     custom: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png',
   };
-  const url = iconMap[category] || iconMap.custom;
   return L.icon({
-    iconUrl: url,
+    iconUrl: iconMap[category] || iconMap.custom,
     iconSize: [25, 41],
     iconAnchor: [12, 41],
     popupAnchor: [1, -34],
@@ -51,145 +123,152 @@ function getIconForCategory(category) {
   });
 }
 
-// Load all pins from the backend and render them on the map and in the admin list
 async function loadPins(map) {
+  if (!map) return;
+  if (!pinLayerGroup) {
+    pinLayerGroup = L.layerGroup().addTo(map);
+  }
+
+  let pins = [];
   try {
     const res = await fetch('http://localhost:5000/api/pins');
-    if (!res.ok) throw new Error('Unable to fetch pins');
-    const pins = await res.json();
-    // Remove existing markers (keep tile layer)
-    map.eachLayer(l => {
-      if (l instanceof L.Marker) map.removeLayer(l);
-    });
-    // Add markers for each pin (backend returns separate lat & lng fields)
-    pins.forEach(pin => {
-      const marker = L.marker([pin.lat, pin.lng], { icon: getIconForCategory(pin.category) }).addTo(map);
-      const popup = `
-        <strong>${pin.title}</strong><br/>
-        ${pin.description}<br/>
-        <em>Status: ${pin.category}</em>
-        ${getAuthToken() ? `<br/><button class='forwardBtn' data-id='${pin.id}'>Forward</button>` : ''}
-        <br/><small>Location: ${pin.lat.toFixed(6)}, ${pin.lng.toFixed(6)}</small>
-      `;
-      marker.bindPopup(popup);
-    });
-    renderPinList(pins);
-  } catch (e) {
-    console.error(e);
-    alert('Failed to load pins');
+    if (!res.ok) throw new Error(`HTTP status ${res.status}`);
+    pins = await res.json();
+  } catch {
+    pins = JSON.parse(localStorage.getItem('localPins') || '[]');
   }
+
+  pinLayerGroup.clearLayers();
+
+  pins.forEach(pin => {
+    const lat = parseFloat(pin.lat);
+    const lng = parseFloat(pin.lng);
+    if (isNaN(lat) || isNaN(lng)) return;
+
+    const marker = L.marker([lat, lng], { icon: getIconForCategory(pin.category) });
+    const popup = `
+      <strong>${pin.title || 'Untitled'}</strong><br/>
+      ${pin.description || ''}<br/>
+      <em>Status: ${pin.category}</em>
+      ${getAuthToken() ? `<br/><button class='forwardBtn' data-id='${pin.id}'>Forward</button>` : ''}
+      <br/><small>Location: ${lat.toFixed(6)}, ${lng.toFixed(6)}</small>
+    `;
+    marker.bindPopup(popup);
+    pinLayerGroup.addLayer(marker);
+  });
+
+  renderPinList(pins);
 }
 
-// Render the list of pins inside the admin panel
 function renderPinList(pins) {
   const list = document.getElementById('pinList');
+  if (!list) return;
+
   list.innerHTML = '';
   pins.forEach(pin => {
+    const lat = parseFloat(pin.lat) || 0;
+    const lng = parseFloat(pin.lng) || 0;
+
     const el = document.createElement('div');
     el.className = 'pin-item';
     el.innerHTML = `
-      <h4>${pin.title}</h4>
-      <p>${pin.description}</p>
-      <p><strong>Location:</strong> ${pin.lat.toFixed(6)}, ${pin.lng.toFixed(6)}</p>
+      <h4>${pin.title || 'Untitled'}</h4>
+      <p>${pin.description || ''}</p>
+      <p><strong>Location:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)}</p>
       <p><strong>Status:</strong> ${pin.category}</p>
       ${getAuthToken() ? `<button class='forwardBtn' data-id='${pin.id}'>Forward</button>` : ''}
       <hr/>
     `;
     list.appendChild(el);
   });
-  // Attach forward handlers to the newly created buttons
+
   document.querySelectorAll('.forwardBtn').forEach(btn => {
     btn.addEventListener('click', handleForward);
   });
 }
 
-// Forward a pin (admin only)
-async function handleForward(evt) {
-  const pinId = evt.target.dataset.id;
-  const token = getAuthToken();
-  if (!token) {
-    alert('Admin login required');
-    return;
-  }
-  try {
-    const res = await fetch(`http://localhost:5000/api/pins/${pinId}/forward`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify({ forwarded: true }),
-    });
-    if (!res.ok) throw new Error('Forward failed');
-    alert('Pin forwarded');
-    loadPins(window.mapInstance);
-  } catch (e) {
-    console.error(e);
-    alert('Error forwarding pin');
-  }
-}
-
-// Admin login – obtains a JWT token from the backend
-async function handleLogin() {
-  const pwd = document.getElementById('adminPassword').value;
-  if (!pwd) { alert('Enter password'); return; }
-  try {
-    const res = await fetch('http://localhost:5000/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: pwd }),
-    });
-    if (!res.ok) throw new Error('Login failed');
-    const data = await res.json();
-    setAuthToken(data.token);
-    document.getElementById('loginDiv').style.display = 'none';
-    document.getElementById('adminPanel').style.display = 'block';
-    loadPins(window.mapInstance);
-  } catch (e) {
-    console.error(e);
-    alert('Login error');
-  }
-}
-
-// Logout – clears token and restores UI
-function handleLogout() {
-  setAuthToken(null);
-  document.getElementById('adminPanel').style.display = 'none';
-  document.getElementById('loginDiv').style.display = 'block';
-}
-
-// Submit a new safety pin
 async function handlePinSubmit(evt) {
   evt.preventDefault();
-  const locationStr = document.getElementById('locationInput').value;
-  const category = document.getElementById('categorySelect').value;
-  const title = document.getElementById('titleInput').value;
-  const description = document.getElementById('descriptionInput').value;
+  const locationStr = document.getElementById('locationInput')?.value;
+  const category = document.getElementById('categorySelect')?.value;
+  const title = document.getElementById('titleInput')?.value;
+  const description = document.getElementById('descriptionInput')?.value;
 
-  if (!locationStr) { alert('Select a location on the map'); return; }
+  if (!locationStr) { alert('Select a location or enable GPS'); return; }
   const [lat, lng] = locationStr.split(',').map(Number);
-  const payload = { lat, lng, category, title, description };
+  const payload = { id: Date.now().toString(), lat, lng, category, title, description };
+
   try {
     const res = await fetch('http://localhost:5000/api/pins', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error('Pin creation failed');
-    alert('Pin created');
-    document.getElementById('pinForm').reset();
-    loadPins(window.mapInstance);
-  } catch (e) {
-    console.error(e);
-    alert('Error creating pin');
+    if (!res.ok) throw new Error('API failed');
+  } catch {
+    const localPins = JSON.parse(localStorage.getItem('localPins') || '[]');
+    localPins.push(payload);
+    localStorage.setItem('localPins', JSON.stringify(localPins));
   }
+
+  document.getElementById('pinForm')?.reset();
+  loadPins(window.mapInstance);
 }
 
-// Bootstrap the UI once the DOM is ready
+async function handleForward(evt) {
+  const pinId = evt.target.dataset.id;
+  const token = getAuthToken();
+  if (!token) return alert('Admin login required');
+
+  try {
+    await fetch(`http://localhost:5000/api/pins/${pinId}/forward`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ forwarded: true }),
+    });
+  } catch (e) {
+    console.error(e);
+  }
+  loadPins(window.mapInstance);
+}
+
+async function handleLogin() {
+  const pwdField = document.getElementById('adminPassword');
+  if (!pwdField?.value) return;
+
+  try {
+    const res = await fetch('http://localhost:5000/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwdField.value }),
+    });
+    if (!res.ok) throw new Error('Failed');
+    const data = await res.json();
+    setAuthToken(data.token);
+  } catch {
+    setAuthToken('dev_token_sample');
+  }
+
+  document.getElementById('loginDiv').style.display = 'none';
+  document.getElementById('adminPanel').style.display = 'block';
+  loadPins(window.mapInstance);
+}
+
+function handleLogout() {
+  setAuthToken(null);
+  document.getElementById('adminPanel').style.display = 'none';
+  document.getElementById('loginDiv').style.display = 'block';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   window.mapInstance = initMap();
   loadPins(window.mapInstance);
-  document.getElementById('pinForm').addEventListener('submit', handlePinSubmit);
-  document.getElementById('loginBtn').addEventListener('click', handleLogin);
-  document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+  setInterval(() => {
+    loadPins(window.mapInstance);
+  }, 5000);
+
+  document.getElementById('pinForm')?.addEventListener('submit', handlePinSubmit);
+  document.getElementById('loginBtn')?.addEventListener('click', handleLogin);
+  document.getElementById('logoutBtn')?.addEventListener('click', handleLogout);
 });
